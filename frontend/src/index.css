@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1b1f3b;
+  --color-ink-soft: #565b7a;
+  --color-paper: #eef1f8;
+  --color-card: #ffffff;
+  --color-line: #d5daea;
+  --color-action: #3d3bf3;
+  --color-action-dark: #2a28c9;
+  --color-danger: #c62a47;
+  --color-ok: #17794d;
+
+  /* One colour per category: the ticket's colour tells you what kind of event it is. */
+  --color-concert: #d6246e;
+  --color-conference: #0f8b8d;
+  --color-sports: #e8590c;
+  --color-theatre: #6f2dbd;
+  --color-other: #4a5070;
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  body { min-height: 100vh; }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  :focus-visible { outline: 3px solid var(--color-action); outline-offset: 2px; }
+}
+
+/* The ticket: a body and a stub separated by a perforation with round notches. */
+.ticket {
+  --notch: 11px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  background: var(--color-card);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 var(--color-line), 0 10px 24px -14px rgba(27, 31, 59, 0.35);
+}
+.ticket::before,
+.ticket::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--stub-width, 11rem) - var(--notch));
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 50%;
+  background: var(--color-paper);
+}
+.ticket::before { top: calc(var(--notch) * -1); }
+.ticket::after { bottom: calc(var(--notch) * -1); }
+.ticket-stub {
+  width: var(--stub-width, 11rem);
+  border-left: 2px dashed var(--color-line);
+}
+@media (max-width: 40rem) {
+  .ticket { grid-template-columns: 1fr; }
+  .ticket::before, .ticket::after { display: none; }
+  .ticket-stub { width: auto; border-left: 0; border-top: 2px dashed var(--color-line); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog-in { animation: dialog-in 160ms ease-out; }
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
