@@ -7,7 +7,7 @@ os.environ["DATABASE_URL"] = os.environ.get(
     "postgresql+psycopg://tickets:tickets@localhost:5432/ticketing_test",
 )
 os.environ["ADMIN_EMAILS"] = "admin@example.com"
-os.environ["JWT_SECRET"] = "test-secret"
+os.environ["JWT_SECRET"] = "test-secret-key-that-is-at-least-32-bytes-long"
 
 from datetime import datetime, timedelta, timezone  # noqa: E402
 

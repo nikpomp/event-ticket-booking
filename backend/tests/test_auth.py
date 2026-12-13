@@ -58,9 +58,9 @@ def test_login_rejects_unknown_user(client):
 
 
 def test_protected_endpoint_requires_token(client):
-    assert client.get("/api/bookings/me").status_code == 401
+    assert client.get("/api/auth/me").status_code == 401
 
 
 def test_protected_endpoint_rejects_garbage_token(client):
-    resp = client.get("/api/bookings/me", headers={"Authorization": "Bearer nonsense"})
+    resp = client.get("/api/auth/me", headers={"Authorization": "Bearer nonsense"})
     assert resp.status_code == 401
