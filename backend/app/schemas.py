@@ -11,6 +11,7 @@ from pydantic import (
     Field,
     StrictInt,
     field_validator,
+    model_validator,
 )
 
 
@@ -146,3 +147,36 @@ class BookingOut(BaseModel):
     cancelled_at: datetime | None
     can_cancel: bool
     event: EventSummary
+
+
+class EventSearchParams(BaseModel):
+    """Query-string filters for GET /api/events/search. All are optional and combined with AND."""
+
+    name: str | None = Field(default=None, max_length=200)
+    venue: str | None = Field(default=None, max_length=200)
+    category: str | None = Field(default=None, max_length=50)
+    date_from: datetime | None = None
+    date_to: datetime | None = None
+    min_price: Decimal | None = Field(default=None, ge=0, max_digits=10)
+    max_price: Decimal | None = Field(default=None, ge=0, max_digits=10)
+
+    @field_validator("name", "venue", "category", mode="before")
+    @classmethod
+    def _blank_to_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @field_validator("date_from", "date_to")
+    @classmethod
+    def _utc(cls, value):
+        return _as_utc(value) if value is not None else value
+
+    @model_validator(mode="after")
+    def _ranges_are_ordered(self):
+        if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
+            raise ValueError("min_price must not be greater than max_price")
+        if self.date_from is not None and self.date_to is not None and self.date_from > self.date_to:
+            raise ValueError("date_from must not be after date_to")
+        return self

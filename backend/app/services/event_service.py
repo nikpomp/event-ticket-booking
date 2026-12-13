@@ -1,11 +1,11 @@
 """Event management rules."""
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError
 from app.models import Booking, Event, utcnow
-from app.schemas import EventCreate, EventUpdate
+from app.schemas import EventCreate, EventSearchParams, EventUpdate
 
 DUPLICATE_CODE_MESSAGE = "An event with this code already exists"
 
@@ -24,6 +24,32 @@ def get_event(db: Session, event_id: int, *, lock: bool = False) -> Event:
 def list_upcoming(db: Session) -> list[Event]:
     stmt = select(Event).where(Event.starts_at > utcnow()).order_by(Event.starts_at, Event.id)
     return list(db.scalars(stmt))
+
+
+def _contains(column, text: str):
+    """Case-insensitive 'contains' that treats %, _ and \\ in user input literally."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return column.ilike(f"%{escaped}%", escape="\\")
+
+
+def search_events(db: Session, params: EventSearchParams) -> list[Event]:
+    """Upcoming events matching every supplied filter, soonest first."""
+    stmt = select(Event).where(Event.starts_at > utcnow())
+    if params.name:
+        stmt = stmt.where(_contains(Event.name, params.name))
+    if params.venue:
+        stmt = stmt.where(_contains(Event.venue, params.venue))
+    if params.category:
+        stmt = stmt.where(func.lower(Event.category) == params.category.lower())
+    if params.date_from is not None:
+        stmt = stmt.where(Event.starts_at >= params.date_from)
+    if params.date_to is not None:
+        stmt = stmt.where(Event.starts_at <= params.date_to)
+    if params.min_price is not None:
+        stmt = stmt.where(Event.price >= params.min_price)
+    if params.max_price is not None:
+        stmt = stmt.where(Event.price <= params.max_price)
+    return list(db.scalars(stmt.order_by(Event.starts_at, Event.id)))
 
 
 def _code_in_use(db: Session, code: str, *, exclude_id: int | None = None) -> bool:

@@ -1,11 +1,13 @@
 """Event endpoints. Reads need a logged-in user; writes need an admin."""
-from fastapi import APIRouter, Depends, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import get_current_user, require_admin
 from app.models import User
-from app.schemas import AddSeatsIn, BookingOut, BookIn, EventCreate, EventOut, EventUpdate
+from app.schemas import AddSeatsIn, BookingOut, BookIn, EventCreate, EventOut, EventSearchParams, EventUpdate
 from app.services import booking_service, event_service
 
 router = APIRouter(prefix="/api/events", tags=["events"], dependencies=[Depends(get_current_user)])
@@ -22,6 +24,11 @@ def list_events(db: Session = Depends(get_db)):
 
 
 # NOTE: static paths such as /search must be declared before "/{event_id}".
+
+
+@router.get("/search", response_model=list[EventOut])
+def search_events(params: Annotated[EventSearchParams, Query()], db: Session = Depends(get_db)):
+    return event_service.search_events(db, params)
 
 
 @router.get("/{event_id}", response_model=EventOut)
