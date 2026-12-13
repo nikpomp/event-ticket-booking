@@ -136,21 +136,19 @@ followed by a `feat(...)` commit that makes them pass: auth, events, bookings an
 
 ## My AI Usage
 
-> This section describes how AI was used on this project. Review it and edit it so it matches your own experience before you submit.
-
-**Tools used:** Claude (Claude Sonnet 5.5, Anthropic) through claude.ai with file and shell tools.
+**Tools used:** Claude (Claude Sonnet 5.5, Anthropic) through claude.ai to scaffold and build the application, plus Antigravity CLI to verify the frontend tests/build locally and prepare the repository for submission.
 
 **How it was used:**
 
-- Chose the stack with Claude's help (FastAPI, PostgreSQL, React with Tailwind) and settled the API design from the kata brief.
-- Claude wrote the failing tests first for each backend feature (auth, events, bookings, search), then the implementation that made them pass. Each step is a separate commit with a Claude co-author trailer.
-- Claude generated the React components and styling from a design brief (the ticket-stub concept), the seed script, docker-compose file and this README.
-- Claude ran the test suites, a concurrency test, a production build and a browser run to capture the screenshots, and fixed what they found. One example is a bookings screen that showed a bogus seat count.
+- Settled the tech stack (FastAPI, PostgreSQL, React with Tailwind) and mapped the kata brief requirements into an API and schema design.
+- Built the backend test-first: each feature (auth, events, bookings, search) starts with a failing `test(...)` commit followed by a `feat(...)` commit that passes it, with AI co-author trailers preserved in the commit history.
+- Generated the React ticket-stub UI, demo seed script, `docker-compose.yml`, and documentation, then verified the backend against PostgreSQL 16 (including a 10-thread concurrency test) and the frontend with Vitest and Vite.
+- After unpacking the project locally, re-ran the frontend Vitest suite (11 tests) and production build, linked the public Claude chat transcript in [`prompts/`](prompts/), and prepared the repository for GitHub.
 
 **Reflection:**
 
-- Writing tests before implementation kept the business rules explicit (ticket counts, started events, cancellation) and caught edge cases such as strict integer validation and double cancellation.
-- AI sped up boilerplate and UI work a lot, but the decisions that matter still need human review: locking strategy for seats, which status codes to return, how admins are created, and the known limitations above.
-- Generated code and tests can agree with each other and still be wrong, so the real-database tests and the concurrency test were the most valuable checks.
+- Writing failing tests before implementation made every business rule explicit up front (strict whole-number ticket validation, started-event blocks, owner-only cancellation, and double-cancellation handling).
+- While AI accelerated boilerplate, UI layout, and test scaffolding, the critical engineering decisions still required careful verification: using row-level locking (`SELECT ... FOR UPDATE`) to prevent overselling, choosing consistent HTTP status codes (`409` vs `422`), deciding how admin access is granted via `ADMIN_EMAILS`, and documenting trade-offs like startup table creation and `localStorage` tokens.
+- Running real PostgreSQL integration tests and the multi-threaded booking test was essential so correctness didn't rely on mocks or assumptions.
 
-The full chat history is in [`prompts/`](prompts/).
+The full chat history link is in [`prompts/`](prompts/).
