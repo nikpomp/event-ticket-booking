@@ -64,3 +64,19 @@ def test_protected_endpoint_requires_token(client):
 def test_protected_endpoint_rejects_garbage_token(client):
     resp = client.get("/api/auth/me", headers={"Authorization": "Bearer nonsense"})
     assert resp.status_code == 401
+
+
+def test_me_returns_the_logged_in_user(client, user_headers):
+    resp = client.get("/api/auth/me", headers=user_headers)
+    assert resp.status_code == 200
+    assert resp.json()["email"] == "alice@example.com"
+
+
+def test_token_of_a_deleted_user_is_rejected(client, user_headers, db):
+    from sqlalchemy import delete
+
+    from app.models import User
+
+    db.execute(delete(User))
+    db.commit()
+    assert client.get("/api/auth/me", headers=user_headers).status_code == 401
