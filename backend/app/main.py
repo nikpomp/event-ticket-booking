@@ -9,7 +9,7 @@ from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.config import get_settings
 from app.database import Base, engine
 from app.errors import DomainError
-from app.routers import auth
+from app.routers import auth, events
 
 
 @asynccontextmanager
@@ -35,6 +35,7 @@ async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
 
 
 app.include_router(auth.router)
+app.include_router(events.router)
 
 
 @app.get("/api/health")
