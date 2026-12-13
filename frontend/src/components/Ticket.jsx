@@ -8,7 +8,7 @@ export function unavailableReason(event, now = Date.now()) {
 }
 
 /** One event drawn as a ticket. `children` renders in the stub (the action area). */
-export default function Ticket({ event, children, footer }) {
+export default function Ticket({ event, children, footer, showSeats = true, priceLabel }) {
   const when = dateParts(event.starts_at);
   const color = categoryColor(event.category);
   const seatsLow = event.seats_available > 0 && event.seats_available <= 10;
@@ -35,13 +35,18 @@ export default function Ticket({ event, children, footer }) {
             {event.venue}, {when.weekday} {when.day} {when.month} at {when.time}
           </p>
           {footer}
-          <p className={`mt-2 text-sm ${seatsLow ? "font-semibold text-danger" : "text-ink-soft"}`}>
-            {event.seats_available <= 0 ? "No seats left" : `${event.seats_available} seats left`}
-          </p>
+          {showSeats && (
+            <p className={`mt-2 text-sm ${seatsLow ? "font-semibold text-danger" : "text-ink-soft"}`}>
+              {event.seats_available <= 0 ? "No seats left" : `${event.seats_available} seats left`}
+            </p>
+          )}
         </div>
       </div>
       <div className="ticket-stub flex flex-col items-start justify-center gap-3 p-5">
-        <p className="font-display text-2xl font-extrabold">{formatMoney(event.price)}</p>
+        <div>
+          {priceLabel && <p className="text-xs text-ink-soft">{priceLabel}</p>}
+          <p className="font-display text-2xl font-extrabold">{formatMoney(event.price)}</p>
+        </div>
         {children}
       </div>
     </article>

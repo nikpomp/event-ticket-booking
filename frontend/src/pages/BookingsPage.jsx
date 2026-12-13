@@ -48,7 +48,9 @@ export default function BookingsPage() {
           return (
             <div key={b.id} className={cancelled ? "opacity-60" : ""}>
               <Ticket
-                event={{ ...b.event, price: b.total_price, seats_available: 1 }}
+                event={{ ...b.event, price: b.total_price }}
+                showSeats={false}
+                priceLabel="Total paid"
                 footer={
                   <p className="mt-1 text-sm">
                     <span className="font-semibold">{b.tickets} ticket{b.tickets > 1 ? "s" : ""}</span>

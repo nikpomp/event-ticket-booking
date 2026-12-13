@@ -4,6 +4,8 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
 import { AuthProvider } from "./auth.jsx";
 import { ToastProvider } from "./components/Toast.jsx";
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
+import "@fontsource-variable/figtree";
 import "./index.css";
 
 createRoot(document.getElementById("root")).render(
