@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, Numeric, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -48,3 +48,28 @@ class Event(Base):
     @property
     def has_started(self) -> bool:
         return self.starts_at <= utcnow()
+
+
+BOOKING_CONFIRMED = "confirmed"
+BOOKING_CANCELLED = "cancelled"
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+    __table_args__ = (CheckConstraint("tickets >= 1", name="ck_bookings_tickets_positive"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"), index=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="RESTRICT"), index=True)
+    tickets: Mapped[int]
+    # Ticket price at the moment of booking x tickets; never recomputed afterwards.
+    total_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    status: Mapped[str] = mapped_column(String(10), default=BOOKING_CONFIRMED)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+    event: Mapped["Event"] = relationship()
+
+    @property
+    def can_cancel(self) -> bool:
+        return self.status == BOOKING_CONFIRMED and not self.event.has_started

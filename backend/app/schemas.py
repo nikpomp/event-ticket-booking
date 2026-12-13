@@ -115,3 +115,34 @@ class EventOut(BaseModel):
 
 class AddSeatsIn(BaseModel):
     seats: StrictInt = Field(gt=0, le=1_000_000)
+
+
+# ---- bookings -------------------------------------------------------------
+
+class BookIn(BaseModel):
+    tickets: StrictInt = Field(ge=1)
+
+
+class EventSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: str
+    cancelled_at: datetime | None
+    can_cancel: bool
+    event: EventSummary

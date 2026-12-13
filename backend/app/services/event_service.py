@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ConflictError, NotFoundError
-from app.models import Event, utcnow
+from app.models import Booking, Event, utcnow
 from app.schemas import EventCreate, EventUpdate
 
 DUPLICATE_CODE_MESSAGE = "An event with this code already exists"
@@ -64,6 +64,8 @@ def update_event(db: Session, event_id: int, data: EventUpdate) -> Event:
 
 def delete_event(db: Session, event_id: int) -> None:
     event = get_event(db, event_id, lock=True)
+    if db.scalar(select(Booking.id).where(Booking.event_id == event.id).limit(1)) is not None:
+        raise ConflictError("Cannot delete an event that has bookings")
     db.delete(event)
     db.commit()
 
