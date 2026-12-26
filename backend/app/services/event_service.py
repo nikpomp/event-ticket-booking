@@ -3,9 +3,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.errors import ConflictError, NotFoundError
+from app.errors import ConflictError, NotFoundError, ValidationFailure
 from app.models import Booking, Event, utcnow
-from app.schemas import EventCreate, EventSearchParams, EventUpdate
+from app.schemas import MAX_INT, EventCreate, EventSearchParams, EventUpdate
 
 DUPLICATE_CODE_MESSAGE = "An event with this code already exists"
 
@@ -98,6 +98,8 @@ def delete_event(db: Session, event_id: int) -> None:
 
 def add_seats(db: Session, event_id: int, seats: int) -> Event:
     event = get_event(db, event_id, lock=True)
+    if event.seats_available + seats > MAX_INT:
+        raise ValidationFailure(f"An event can have at most {MAX_INT} seats")
     event.seats_available += seats
     db.commit()
     return event

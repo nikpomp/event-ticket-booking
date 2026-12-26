@@ -5,7 +5,7 @@ ticket stub: the colour tells you the category, the perforated stub holds the pr
 
 - **Backend:** Python 3.13, FastAPI, SQLAlchemy 2, PostgreSQL, JWT auth (Argon2 password hashing)
 - **Frontend:** React 19, Vite, Tailwind CSS 4, HTML5/CSS3, React Router
-- **Tests:** pytest against a real PostgreSQL database (64 tests, 99% coverage) and Vitest (11 tests)
+- **Tests:** pytest against a real PostgreSQL database (72 tests, 99% coverage) and Vitest (11 tests)
 
 ## Features
 
@@ -77,7 +77,9 @@ cd backend && pytest --cov=app        # needs the "ticketing_test" database
 cd frontend && npm test
 ```
 
-See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the full results.
+See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the results of the first release. Eight tests for input limits were added later.
+
+Browser and API tests live in a separate project, [ticketing-qa](https://github.com/nikpomp/ticketing-qa).
 
 ## API
 

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user, require_admin
 from app.models import User
-from app.schemas import AddSeatsIn, BookingOut, BookIn, EventCreate, EventOut, EventSearchParams, EventUpdate
+from app.schemas import RowId, AddSeatsIn, BookingOut, BookIn, EventCreate, EventOut, EventSearchParams, EventUpdate
 from app.services import booking_service, event_service
 
 router = APIRouter(prefix="/api/events", tags=["events"], dependencies=[Depends(get_current_user)])
@@ -32,29 +32,29 @@ def search_events(params: Annotated[EventSearchParams, Query()], db: Session = D
 
 
 @router.get("/{event_id}", response_model=EventOut)
-def get_event(event_id: int, db: Session = Depends(get_db)):
+def get_event(event_id: RowId, db: Session = Depends(get_db)):
     return event_service.get_event(db, event_id)
 
 
 @router.put("/{event_id}", response_model=EventOut, dependencies=[Depends(require_admin)])
-def update_event(event_id: int, data: EventUpdate, db: Session = Depends(get_db)):
+def update_event(event_id: RowId, data: EventUpdate, db: Session = Depends(get_db)):
     return event_service.update_event(db, event_id, data)
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(require_admin)])
-def delete_event(event_id: int, db: Session = Depends(get_db)):
+def delete_event(event_id: RowId, db: Session = Depends(get_db)):
     event_service.delete_event(db, event_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/{event_id}/add-seats", response_model=EventOut, dependencies=[Depends(require_admin)])
-def add_seats(event_id: int, data: AddSeatsIn, db: Session = Depends(get_db)):
+def add_seats(event_id: RowId, data: AddSeatsIn, db: Session = Depends(get_db)):
     return event_service.add_seats(db, event_id, data.seats)
 
 
 @router.post("/{event_id}/book", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def book_event(
-    event_id: int,
+    event_id: RowId,
     data: BookIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),

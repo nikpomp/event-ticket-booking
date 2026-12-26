@@ -16,7 +16,7 @@ _DUMMY_HASH = hash_password("not-a-real-password")
 def register_user(db: Session, data: RegisterIn) -> User:
     email = data.email.lower()
     role = "admin" if email in get_settings().admin_email_set else "user"
-    user = User(name=data.name.strip(), email=email, password_hash=hash_password(data.password), role=role)
+    user = User(name=data.name, email=email, password_hash=hash_password(data.password), role=role)
     db.add(user)
     try:
         db.commit()

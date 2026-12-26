@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Annotated
 
+from fastapi import Path
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -10,13 +11,27 @@ from pydantic import (
     EmailStr,
     Field,
     StrictInt,
+    StringConstraints,
     field_validator,
     model_validator,
 )
 
 
+def _no_null_character(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("must not contain a null character")
+    return value
+
+
+# PostgreSQL cannot store null characters in text.
+Text = Annotated[str, StringConstraints(strip_whitespace=True), AfterValidator(_no_null_character)]
+
+MAX_INT = 2**31 - 1  # largest value a PostgreSQL integer column holds
+RowId = Annotated[int, Path(ge=1, le=MAX_INT)]
+
+
 class RegisterIn(BaseModel):
-    name: str = Field(min_length=1, max_length=100)
+    name: Text = Field(min_length=1, max_length=100)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
@@ -54,15 +69,13 @@ def _as_utc(value: datetime) -> datetime:
     """Treat naive datetimes as UTC and normalise everything to UTC."""
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+    try:
+        return value.astimezone(timezone.utc)
+    except OverflowError:
+        raise ValueError("date is out of range") from None
 
 
 class _EventFields(BaseModel):
-    @field_validator("code", "category", "name", "venue", check_fields=False, mode="before")
-    @classmethod
-    def _strip(cls, value):
-        return value.strip() if isinstance(value, str) else value
-
     @field_validator("code", check_fields=False)
     @classmethod
     def _upper_code(cls, value):
@@ -80,25 +93,25 @@ class _EventFields(BaseModel):
 
 
 class EventCreate(_EventFields):
-    code: str = Field(min_length=1, max_length=32)
-    name: str = Field(min_length=1, max_length=200)
-    venue: str = Field(min_length=1, max_length=200)
-    category: str = Field(min_length=1, max_length=50)
+    code: Text = Field(min_length=1, max_length=32)
+    name: Text = Field(min_length=1, max_length=200)
+    venue: Text = Field(min_length=1, max_length=200)
+    category: Text = Field(min_length=1, max_length=50)
     starts_at: datetime
     price: Money
-    seats_available: int = Field(ge=0)
+    seats_available: int = Field(ge=0, le=MAX_INT)
 
 
 class EventUpdate(_EventFields):
     """All fields optional: only supplied fields change."""
 
-    code: str | None = Field(default=None, min_length=1, max_length=32)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    venue: str | None = Field(default=None, min_length=1, max_length=200)
-    category: str | None = Field(default=None, min_length=1, max_length=50)
+    code: Text | None = Field(default=None, min_length=1, max_length=32)
+    name: Text | None = Field(default=None, min_length=1, max_length=200)
+    venue: Text | None = Field(default=None, min_length=1, max_length=200)
+    category: Text | None = Field(default=None, min_length=1, max_length=50)
     starts_at: datetime | None = None
     price: Money | None = None
-    seats_available: int | None = Field(default=None, ge=0)
+    seats_available: int | None = Field(default=None, ge=0, le=MAX_INT)
 
 
 class EventOut(BaseModel):
@@ -152,9 +165,9 @@ class BookingOut(BaseModel):
 class EventSearchParams(BaseModel):
     """Query-string filters for GET /api/events/search. All are optional and combined with AND."""
 
-    name: str | None = Field(default=None, max_length=200)
-    venue: str | None = Field(default=None, max_length=200)
-    category: str | None = Field(default=None, max_length=50)
+    name: Text | None = Field(default=None, max_length=200)
+    venue: Text | None = Field(default=None, max_length=200)
+    category: Text | None = Field(default=None, max_length=50)
     date_from: datetime | None = None
     date_to: datetime | None = None
     min_price: Decimal | None = Field(default=None, ge=0, max_digits=10)
